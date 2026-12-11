@@ -1,0 +1,92 @@
+name: gpu-burn
+adopt-info: gpu-burn
+title: GPU Burn
+summary: Multi-GPU CUDA stress test
+license: BSD-2-Clause
+description: |
+  This allows you to run a stress test on your GPUs.
+
+  Memory usage can be controlled by absolute number or percentage. The tool can
+  also be run on a single GPU, which is useful if you have a mixed multi-GPU system.
+
+website: http://wili.cc/blog/gpu-burn.html
+issues: https://github.com/canonical/gpu-burn-snap/issues
+contact: https://github.com/canonical/gpu-burn-snap/issues
+source-code: https://github.com/wilicc/gpu-burn
+
+base: core26
+grade: stable
+confinement: strict
+compression: lzo
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  gpu-burn:
+    command: bin/gpu-burn -c $SNAP/usr/share/gpu-burn/compare.fatbin
+    environment:
+      LD_LIBRARY_PATH: $SNAP/usr/local/cuda/lib:$LD_LIBRARY_PATH
+    extensions: [gpu]
+    plugs:
+      - hardware-observe
+      - home
+      - network-bind
+      - opengl
+      - removable-media
+
+package-repositories:
+  - type: apt
+    architectures: [amd64]
+    formats: [deb]
+    path: /
+    key-id: 14BAFBC7562AD710CA04E69905FBB6DA60DF8A40
+    url: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/x86_64
+    priority: 600
+  - type: apt
+    architectures: [arm64]
+    formats: [deb]
+    path: /
+    key-id: 14BAFBC7562AD710CA04E69905FBB6DA60DF8A40
+    url: https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2604/sbsa/
+    priority: 600
+
+parts:
+  gpu-burn:
+    plugin: make
+    source: https://github.com/wilicc/gpu-burn.git
+    source-commit: 0d19c94dcb2e9b6858b7586a4c327674cd67113b
+    build-packages:
+      - cuda-minimal-build-13-5
+      - libcublas-dev-13-5
+      - nvidia-utils-580
+    override-pull: |
+      craftctl default
+      craftctl set version=$(git rev-parse --short HEAD)
+    build-environment:
+      - COMPUTE: ""
+      - NVCCFLAGS: "-arch=all"
+    override-build: |
+      make
+
+      mkdir -p "$CRAFT_PART_INSTALL/bin" \
+        "$CRAFT_PART_INSTALL/usr/share/gpu-burn" \
+        "$CRAFT_PART_INSTALL/usr/local/cuda/lib"
+
+      cp gpu-burn.8 LICENSE README.md compare.fatbin gpu_burn \
+        "$CRAFT_PART_INSTALL/usr/share/gpu-burn/"
+      ln -s ../usr/share/gpu-burn/gpu_burn "$CRAFT_PART_INSTALL/bin/gpu-burn"
+
+      cp -a /usr/local/cuda/lib64/libcublas.so* \
+        /usr/local/cuda/lib64/libcublasLt.so* \
+        "$CRAFT_PART_INSTALL/usr/local/cuda/lib/"
+      cp /usr/bin/nvidia-smi "$CRAFT_PART_INSTALL/bin/"
+
+lint:
+  ignore:
+    - library:
+        # The GPU extension provides the host NVIDIA driver library at runtime.
+        - usr/share/gpu-burn/gpu_burn
+        # Excluding gpu_burn makes its cuBLAS dependencies appear unused.
+        - usr/local/cuda/lib/libcublas*.so*
