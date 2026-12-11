@@ -1,0 +1,22 @@
+{
+	$schema: "https://docs.renovatebot.com/renovate-schema.json",
+	extends: ["config:recommended", ":semanticCommits"],
+	"pre-commit": { enabled: true },
+	labels: ["dependencies"],
+	vulnerabilityAlerts: { labels: ["security"] },
+	customManagers: [
+		{
+			description: "Update GPU Burn source commit in snapcraft.yaml",
+			customType: "regex",
+			managerFilePatterns: ["/(^|/)snapcraft\\.yaml$/"],
+			matchStrings: [
+				"source-commit:\\s*['\"]?(?<currentDigest>[0-9a-f]{7,40})['\"]?",
+			],
+			datasourceTemplate: "git-refs",
+			depNameTemplate: "wilicc/gpu-burn",
+			packageNameTemplate: "https://github.com/wilicc/gpu-burn",
+			currentValueTemplate: "master",
+		},
+	],
+	packageRules: [],
+}
