@@ -38,11 +38,14 @@ test_data:
     _run sudo mkdir -p -m 755 /etc/apt/keyrings
     _run sudo install -m 0644 githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
     _run sudo mkdir -p -m 755 /etc/apt/sources.list.d
-    _run bash -c 'echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null'
+    printf 'deb [arch=$ARCH signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main\n' > github-cli.list
+    _put github-cli.list :
+    _run sudo install -m 0644 github-cli.list /etc/apt/sources.list.d/github-cli.list
     _run sudo apt-get -q update
     _run sudo apt-get -q install -y gh
     wait-for-packages-complete
-    _run bash -c 'version=$(gh --version); version=${version#gh version }; version=${version%% *}; dpkg --compare-versions "$version" ge 2.63.1'
+    gh_version=$(_run gh --version | sed -n '1s/^gh version \([^ ]*\).*/\1/p')
+    dpkg --compare-versions "$gh_version" ge 2.63.1
 
     # Restart
     _run sudo reboot
