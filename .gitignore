@@ -1,1 +1,5 @@
 *.snap
+
+# VS Code
+.vscode/*
+!.vscode/extensions.json
