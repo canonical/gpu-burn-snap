@@ -34,15 +34,15 @@ test_data:
     _run sudo usermod -aG render,video $DEVICE_USER
 
     # Install GitHub CLI
-    _run bash -c 'type -p wget >/dev/null || (sudo apt-get update -q && sudo apt-get -q install -y wget)'
+    _run curl -fsSL -o githubcli-archive-keyring.gpg https://cli.github.com/packages/githubcli-archive-keyring.gpg
     _run sudo mkdir -p -m 755 /etc/apt/keyrings
-    _run bash -c 'wget -nv -O- https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null'
-    _run sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+    _run sudo install -m 0644 githubcli-archive-keyring.gpg /etc/apt/keyrings/githubcli-archive-keyring.gpg
     _run sudo mkdir -p -m 755 /etc/apt/sources.list.d
     _run bash -c 'echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null'
     _run sudo apt-get -q update
     _run sudo apt-get -q install -y gh
     wait-for-packages-complete
+    _run bash -c 'version=$(gh --version); version=${version#gh version }; version=${version%% *}; dpkg --compare-versions "$version" ge 2.63.1'
 
     # Restart
     _run sudo reboot
