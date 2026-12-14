@@ -77,3 +77,76 @@ jobs:
           name: snap-${{ matrix.arch }}
           path: ${{ steps.snapcraft.outputs.snaps }}
           retention-days: 7
+  test:
+    needs: build
+    name: Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job_queue: sparky
+            distro: resolute
+            arch: amd64
+          - job_queue: romano
+            distro: resolute
+            arch: amd64
+          - job_queue: nvidia-blackwell
+            distro: resolute
+            arch: amd64
+          - job_queue: grace-any
+            distro: resolute
+            arch: arm64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create job.yaml
+        run: |
+          sed -e "s/\$JOB_QUEUE/$JOB_QUEUE/g" \
+              -e "s/\$DISTRO/$DISTRO/g" \
+              -e "s/\$ARCH/$ARCH/g" \
+              -e "s/\$RUN_ID/$RUN_ID/g" \
+              -e "s/\$JOB_INDEX/$JOB_INDEX/g" \
+              -e "s/\$RUN_ATTEMPT/$RUN_ATTEMPT/g" \
+              .github/testflinger/job.yaml.in > job.yaml
+        env:
+          JOB_QUEUE: ${{ matrix.job_queue }}
+          DISTRO: ${{ matrix.distro }}
+          ARCH: ${{ matrix.arch }}
+          RUN_ID: ${{ github.run_id }}
+          JOB_INDEX: ${{ strategy.job-index }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+      - name: Set up testflinger
+        uses: canonical/testflinger/.github/actions/testflinger-setup@8ae8e11c86486f5ff0b053cedbedd78eb8573012 # submit/v1.4.9
+      - name: Create secret
+        id: secret
+        run: testflinger-cli secret write --single-use "gpu-burn-snap/$RUN_ID/$JOB_INDEX/$RUN_ATTEMPT/gh-token" "$GH_TOKEN"
+        env:
+          RUN_ID: ${{ github.run_id }}
+          JOB_INDEX: ${{ strategy.job-index }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          GH_TOKEN: ${{ github.token }}
+          TESTFLINGER_CLIENT_ID: ${{ secrets.TESTFLINGER_CLIENT_ID }}
+          TESTFLINGER_SECRET_KEY: ${{ secrets.TESTFLINGER_SECRET_KEY }}
+      - name: Submit job
+        uses: canonical/testflinger/.github/actions/submit@8ae8e11c86486f5ff0b053cedbedd78eb8573012 # submit/v1.4.9
+        with:
+          poll: true
+          job-path: job.yaml
+          client-id: ${{ secrets.TESTFLINGER_CLIENT_ID }}
+          secret-key: ${{ secrets.TESTFLINGER_SECRET_KEY }}
+      - name: Delete secret
+        if: ${{ always() && steps.secret.conclusion == 'success' }}
+        continue-on-error: true
+        run: testflinger-cli secret delete "gpu-burn-snap/$RUN_ID/$JOB_INDEX/$RUN_ATTEMPT/gh-token"
+        env:
+          RUN_ID: ${{ github.run_id }}
+          JOB_INDEX: ${{ strategy.job-index }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          TESTFLINGER_CLIENT_ID: ${{ secrets.TESTFLINGER_CLIENT_ID }}
+          TESTFLINGER_SECRET_KEY: ${{ secrets.TESTFLINGER_SECRET_KEY }}
