@@ -64,7 +64,7 @@ test_data:
     printenv GH_TOKEN > gh_token.txt
     _put gh_token.txt :
     _run "gh auth login --with-token < gh_token.txt"
-    _run gh run download --repo canonical/gpu-burn-snap --name snap-$ARCH $RUN_ID
+    _run gh run download --repo canonical/gpu-burn-snap --name snap-$ARCH --dir . $RUN_ID
 
     # Install GPU Burn
     _run sudo snap install --no-wait --dangerous gpu-burn*.snap
