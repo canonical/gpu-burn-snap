@@ -15,8 +15,8 @@ sudo snap install gpu-burn
 
 ([Don't have snapd installed?][snapd-setup])
 
-[ci-badge]: https://github.com/canonical/gpu-burn/actions/workflows/ci.yaml/badge.svg
-[ci-link]: https://github.com/canonical/gpu-burn/actions/workflows/ci.yaml
+[ci-badge]: https://github.com/canonical/gpu-burn-snap/actions/workflows/ci.yaml/badge.svg
+[ci-link]: https://github.com/canonical/gpu-burn-snap/actions/workflows/ci.yaml
 [snap-badge]: https://snapcraft.io/gpu-burn/badge.svg
 [snap-link]: https://snapcraft.io/gpu-burn
 [snapd-setup]: https://snapcraft.io/docs/core/install
