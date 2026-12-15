@@ -88,10 +88,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - job_queue: sparky
+          - job_queue: torchtusk
             distro: resolute
             arch: amd64
           - job_queue: romano
+            distro: resolute
+            arch: amd64
+          - job_queue: luma
             distro: resolute
             arch: amd64
           - job_queue: nvidia-blackwell
